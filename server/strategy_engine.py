@@ -1,162 +1,232 @@
 """
-Claude-powered strategy generator.
-Called once at task setup, and rarely when stuck.
+Claude-powered universal strategy engine.
+Thinks about ANY task and produces a concrete detection spec for OpenCV.
 """
 import json
 from ai_handler import run_claude_text, run_claude_vision, parse_json
+from vision_engine import StrategySpec
 
 
-STRATEGY_METHODS = ["motion_centroid", "zone_transition", "optical_flow"]
+DETECTION_TYPES = ["motion_sweep", "zone_crossing", "state_cycle",
+                   "presence_change", "motion_burst", "size_change"]
+
+DETECTION_TYPE_GUIDE = """
+detection_type options:
+- motion_sweep: directional hand/object sweep (page turns, swipes, wiping)
+- zone_crossing: object crosses a virtual line (people through door, boxes on belt, cars)
+- state_cycle: repeating up/down or back/forth motion (push-ups, machine strokes, arm raises)
+- presence_change: object appears or disappears in a zone (item placed/removed/stacked)
+- motion_burst: bursts of motion separated by stillness (tapping, clapping, button presses)
+- size_change: tracked object grows or shrinks (stacking, filling, pile growing)
+"""
 
 
 def generate_strategies(task: str) -> dict:
     """
-    Given a task, Claude figures out:
-    1. What proxy signal to detect (hand, wrist, object — not the hard-to-see target)
-    2. What direction/motion to track
-    3. Ordered list of strategies to try
+    Claude thinks about the task and produces:
+    1. What easy proxy signal to track instead of the hard target
+    2. An ordered list of StrategySpecs from most to least appropriate
+    3. Setup instructions for the user
     """
-    prompt = f"""You are setting up a computer vision tracking system.
+    prompt = f"""You are a computer vision expert setting up a camera detection system.
 
 Task: "{task}"
 
-The camera cannot always directly detect the target object (e.g., a page is hard to see).
-Instead, find an EASY-TO-DETECT PROXY — something visible that indicates the event happened.
-Example: counting page turns → track HAND SWEEP from right to left.
+{DETECTION_TYPE_GUIDE}
+
+Think step by step:
+1. What is the actual EVENT to count/detect?
+2. What EASY-TO-SEE proxy indicates that event? (hands, arms, objects — not small/hidden things)
+3. What detection type best matches?
+4. What are 3 strategies from best to fallback?
 
 Respond ONLY in JSON:
 {{
-  "proxy_signal": "what easy thing to track (e.g. hand movement, wrist sweep, object crossing)",
-  "event_description": "what one event looks like in simple terms",
-  "direction": "left_to_right|right_to_left|top_to_bottom|any",
+  "event_description": "what one event looks like",
+  "proxy_signal": "easy visible thing to track (e.g. hand sweep, arm movement, object crossing)",
+  "why_proxy": "why this is easier to detect than the direct target",
+  "motion_direction": "any|left_to_right|right_to_left|top_to_bottom|bottom_to_top",
+  "cycle_axis": "x|y",
   "strategies": [
     {{
-      "name": "strategy name",
-      "method": "motion_centroid|zone_transition|optical_flow",
-      "reason": "why this works for this task",
-      "reference_ratio": 0.5,
-      "min_displacement": 0.15
+      "name": "descriptive name",
+      "detection_type": "one of the 6 types above",
+      "focus_region": "full|left|right|top|bottom|center|top_left|top_right|bottom_left|bottom_right",
+      "motion_direction": "any|left_to_right|right_to_left|top_to_bottom|bottom_to_top",
+      "reference_position": 0.5,
+      "min_displacement": 0.15,
+      "sensitivity": 0.6,
+      "min_object_size": 0.03,
+      "cycle_axis": "y",
+      "burst_threshold": 0.03,
+      "reason": "why this is the best first choice"
     }},
     {{
-      "name": "fallback strategy",
-      "method": "zone_transition|optical_flow|motion_centroid",
-      "reason": "simpler fallback",
-      "reference_ratio": 0.5,
-      "min_displacement": 0.1
+      "name": "fallback name",
+      "detection_type": "different type",
+      "focus_region": "full",
+      "motion_direction": "any",
+      "reference_position": 0.5,
+      "min_displacement": 0.10,
+      "sensitivity": 0.7,
+      "min_object_size": 0.02,
+      "cycle_axis": "y",
+      "burst_threshold": 0.02,
+      "reason": "simpler fallback"
     }},
     {{
       "name": "last resort",
-      "method": "optical_flow",
-      "reason": "always detects some motion",
-      "reference_ratio": 0.5,
-      "min_displacement": 0.08
+      "detection_type": "motion_burst",
+      "focus_region": "full",
+      "motion_direction": "any",
+      "reference_position": 0.5,
+      "min_displacement": 0.08,
+      "sensitivity": 0.85,
+      "min_object_size": 0.01,
+      "cycle_axis": "y",
+      "burst_threshold": 0.015,
+      "reason": "catches any motion when specific detection fails"
     }}
   ],
-  "setup_instructions": "Brief instruction to user: how to position hands/object for best detection",
-  "what_counts_as_event": "simple description of exactly what triggers a count"
+  "setup_instructions": "tell user exactly how to position camera and perform action",
+  "what_counts_as_event": "simple plain-language description of exactly what triggers a count"
 }}"""
 
-    raw = run_claude_text(prompt, timeout=30)
+    raw = run_claude_text(prompt, timeout=35)
     result = parse_json(raw)
 
-    # Fallback if Claude response is incomplete
-    if "strategies" not in result:
-        result = {
-            "proxy_signal": "hand movement",
-            "direction": "any",
-            "strategies": [
-                {"name": "motion tracker", "method": "motion_centroid",
-                 "reference_ratio": 0.5, "min_displacement": 0.15},
-                {"name": "zone detector", "method": "zone_transition",
-                 "reference_ratio": 0.5, "min_displacement": 0.1},
-                {"name": "flow detector", "method": "optical_flow",
-                 "reference_ratio": 0.5, "min_displacement": 0.08}
-            ],
-            "setup_instructions": "Make sure the movement is visible in the camera frame.",
-            "what_counts_as_event": "Each clear motion detected"
-        }
+    if "strategies" not in result or not result["strategies"]:
+        result = _default_strategies(task)
 
     return result
 
 
-def ask_claude_when_stuck(keyframes_b64: list, task: str, current_strategy: str,
-                          chunk_count: int, event_count: int) -> dict:
-    """
-    Called when OpenCV is struggling. Send a few keyframes to Claude for guidance.
-    Returns: new strategy suggestion or error message.
-    """
-    frame_b64 = keyframes_b64[-1] if keyframes_b64 else None
-    if not frame_b64:
-        return {"action": "error", "message": "Cannot see anything in the camera feed."}
+def spec_from_dict(s: dict, global_direction: str = "any") -> StrategySpec:
+    return StrategySpec(
+        name=s.get("name", "strategy"),
+        detection_type=s.get("detection_type", "motion_sweep"),
+        focus_region=s.get("focus_region", "full"),
+        motion_direction=s.get("motion_direction", global_direction),
+        reference_position=float(s.get("reference_position", 0.5)),
+        min_displacement=float(s.get("min_displacement", 0.15)),
+        sensitivity=float(s.get("sensitivity", 0.6)),
+        min_object_size=float(s.get("min_object_size", 0.03)),
+        cycle_axis=s.get("cycle_axis", "y"),
+        burst_threshold=float(s.get("burst_threshold", 0.03)),
+    )
 
-    prompt = f"""I'm tracking: "{task}"
-Current strategy "{current_strategy}" is struggling after {chunk_count} chunks.
-Events detected so far: {event_count}
 
-Looking at this camera frame, what should I track instead?
+def ask_when_stuck(keyframes: list, task: str, strategy_name: str,
+                   chunk_num: int, event_count: int, motion_ratio: float) -> dict:
+    """
+    Called when all strategies are struggling.
+    Claude sees actual frames and decides what to do.
+    """
+    frame = keyframes[-1] if keyframes else None
+    if not frame:
+        return {"action": "error", "message": "Cannot see camera feed.", "user_instruction": "Check camera connection."}
+
+    prompt = f"""I'm trying to detect: "{task}"
+My current strategy "{strategy_name}" is struggling.
+- Chunks processed: {chunk_num}
+- Events detected: {event_count}
+- Motion detected in frames: {motion_ratio:.0%}
+
+Looking at this camera frame, what's wrong and what should I do?
+
 Respond ONLY in JSON:
 {{
   "can_detect": true,
-  "suggested_method": "motion_centroid|zone_transition|optical_flow",
-  "suggested_direction": "left_to_right|right_to_left|any",
-  "min_displacement": 0.1,
-  "action": "switch_strategy|error|continue",
-  "message": "Brief explanation to show user",
-  "user_instruction": "Tell user what to do to help detection"
+  "problem": "what's going wrong (e.g. no motion visible, wrong region, too fast, too small)",
+  "new_strategy": {{
+    "detection_type": "motion_sweep|zone_crossing|state_cycle|presence_change|motion_burst|size_change",
+    "focus_region": "full|center|left|right|top|bottom",
+    "motion_direction": "any|left_to_right|right_to_left|top_to_bottom|bottom_to_top",
+    "min_displacement": 0.08,
+    "sensitivity": 0.8,
+    "min_object_size": 0.01,
+    "cycle_axis": "y",
+    "burst_threshold": 0.015
+  }},
+  "action": "switch_strategy|error|ask_user",
+  "message": "brief explanation",
+  "user_instruction": "specific instruction to tell the user (e.g. move closer, slow down, use different hand)"
 }}"""
 
-    raw = run_claude_vision(prompt, frame_b64, timeout=40)
+    raw = run_claude_vision(prompt, frame, timeout=40)
     result = parse_json(raw)
     if "action" not in result:
-        result["action"] = "continue"
+        result["action"] = "switch_strategy"
         result["message"] = "Trying a different approach..."
     return result
 
 
-def compile_final_report(task: str, total_events: int, chunk_log: list,
-                         strategies_used: list, duration_sec: float,
-                         keyframe_b64: str = None) -> dict:
-    """
-    Called once at end of recording.
-    Claude gets all chunk data + optional final frame → generates full report.
-    """
-    chunk_summary = []
-    for i, c in enumerate(chunk_log):
-        chunk_summary.append(f"Chunk {i+1}: {c.get('events_in_chunk',0)} events, "
-                             f"strategy={c.get('strategy','?')}, "
-                             f"motion={c.get('motion_ratio',0):.0%}")
+def compile_report(task: str, total_events: int, chunk_log: list,
+                   strategies_used: list, duration: float,
+                   keyframe: str = None) -> dict:
+    """Final report compiled by Claude from all chunk data."""
+    log_text = "\n".join(
+        f"Chunk {c['chunk']}: {c.get('events_in_chunk',0)} events | "
+        f"strategy={c.get('strategy','?')} | motion={c.get('motion_ratio',0):.0%} | "
+        f"sensitivity={c.get('sensitivity',1.0):.2f}"
+        for c in chunk_log
+    )
 
     prompt = f"""Task: "{task}"
-Recording duration: {duration_sec:.1f} seconds
-Total events detected: {total_events}
-Strategies used: {', '.join(strategies_used)}
+Duration: {duration:.1f}s | Total events: {total_events} | Strategies: {', '.join(strategies_used)}
 
-Chunk-by-chunk log:
-{chr(10).join(chunk_summary)}
+Chunk log:
+{log_text}
 
-Generate a final report. Respond ONLY in JSON:
+Write a final monitoring report. Respond ONLY in JSON:
 {{
   "final_count": {total_events},
   "confidence": "high|medium|low",
-  "summary": "2-3 sentence summary of what happened",
-  "rate": "events per minute or per second if fast",
-  "observations": ["list of notable observations"],
-  "accuracy_note": "any caveats about accuracy",
-  "recommendation": "how to improve accuracy next time if needed"
+  "summary": "2-3 sentence summary of what was detected and how accurately",
+  "rate": "e.g. 7 per minute or 1 every 8 seconds",
+  "observations": ["specific notable observation 1", "observation 2"],
+  "accuracy_note": "any important caveat about accuracy",
+  "recommendation": "one specific tip to improve accuracy next time"
 }}"""
 
-    if keyframe_b64:
-        raw = run_claude_vision(prompt, keyframe_b64, timeout=45)
-    else:
-        raw = run_claude_text(prompt, timeout=30)
-
+    raw = run_claude_vision(prompt, keyframe, timeout=45) if keyframe else run_claude_text(prompt, timeout=30)
     result = parse_json(raw)
     if "final_count" not in result:
         result = {
             "final_count": total_events,
             "confidence": "medium",
-            "summary": f"Detected {total_events} events over {duration_sec:.1f} seconds.",
-            "observations": [f"Used strategies: {', '.join(strategies_used)}"],
-            "rate": f"{total_events / max(1, duration_sec/60):.1f} per minute"
+            "summary": f"Detected {total_events} events over {duration:.1f} seconds.",
+            "rate": f"{total_events/(max(1,duration)/60):.1f} per minute",
+            "observations": [f"Strategies used: {', '.join(strategies_used)}"],
+            "accuracy_note": "Auto-detection — verify critical counts manually.",
+            "recommendation": "Ensure the motion is large and clear in frame."
         }
     return result
+
+
+def _default_strategies(task: str) -> dict:
+    return {
+        "proxy_signal": "movement visible in frame",
+        "event_description": "each clear motion event",
+        "motion_direction": "any",
+        "cycle_axis": "y",
+        "strategies": [
+            {"name": "motion sweep", "detection_type": "motion_sweep",
+             "focus_region": "full", "motion_direction": "any",
+             "reference_position": 0.5, "min_displacement": 0.12,
+             "sensitivity": 0.6, "min_object_size": 0.03,
+             "cycle_axis": "y", "burst_threshold": 0.03},
+            {"name": "motion burst", "detection_type": "motion_burst",
+             "focus_region": "full", "motion_direction": "any",
+             "reference_position": 0.5, "min_displacement": 0.08,
+             "sensitivity": 0.75, "min_object_size": 0.02,
+             "cycle_axis": "y", "burst_threshold": 0.02},
+            {"name": "state cycle", "detection_type": "state_cycle",
+             "focus_region": "full", "motion_direction": "any",
+             "reference_position": 0.5, "min_displacement": 0.08,
+             "sensitivity": 0.85, "min_object_size": 0.01,
+             "cycle_axis": "y", "burst_threshold": 0.015},
+        ],
+        "setup_instructions": "Position camera to clearly see the motion. Ensure good lighting.",
+        "what_counts_as_event": "Each distinct motion detected"
+    }
