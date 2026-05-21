@@ -718,7 +718,7 @@ async function startCamera() {
       audio: false
     });
     document.getElementById("videoEl").srcObject = stream;
-    setCamStatus("monitoring", "Camera active");
+    setCamStatus("", "Camera ready");
   } catch(e) {
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
@@ -748,7 +748,7 @@ function captureFrame(quality = 0.6, maxW = 640) {
 }
 
 async function captureAndSendFrame() {
-  if (!monitoringActive && phase !== "monitoring") return;
+  if (phase !== "monitoring") return;
   const b64 = captureFrame(0.5, 480);
   if (b64) { frameCount++; send({ type: "frame", frame: b64 }); }
 }
@@ -833,11 +833,11 @@ function toggleVoice() {
     document.getElementById("voiceBtn").classList.remove("recording");
     const text = document.getElementById("textInput").value.trim();
     if (text) {
-      if (phase === "monitoring") {
-        send({ type: "voice_input", text });
-      } else {
-        send({ type: "voice_input", text });
+      if (!ws || ws.readyState !== 1) {
+        showMessage("Not connected. Enter the wss:// URL above and tap Connect.", "bad");
+        return;
       }
+      send({ type: phase === "monitoring" ? "voice_input" : "set_task", text });
       document.getElementById("textInput").value = "";
     }
   };
@@ -853,6 +853,10 @@ function sendText() {
   const input = document.getElementById("textInput");
   const text = input.value.trim();
   if (!text) return;
+  if (!ws || ws.readyState !== 1) {
+    showMessage("Not connected to server. Enter the wss:// tunnel URL above and tap Connect.", "bad");
+    return;
+  }
   input.value = "";
   if (phase === "monitoring") {
     send({ type: "voice_input", text });
@@ -931,7 +935,6 @@ function resetSession() {
 }
 
 // ── INIT ──────────────────────────────────────────────────────────────────
-// Detect saved server URL
 const savedUrl = localStorage.getItem("monitor_server_url");
 if (savedUrl) document.getElementById("serverUrl").value = savedUrl;
 
@@ -939,8 +942,16 @@ document.getElementById("serverUrl").addEventListener("change", e => {
   localStorage.setItem("monitor_server_url", e.target.value);
 });
 
+// Auto-connect if URL saved
+if (savedUrl) {
+  setTimeout(connect, 400);
+}
+
+// Auto-start camera immediately
+startCamera();
+
 // Render idle state
-renderIdlePhase("Connect to the server below, then describe your monitoring task using voice or text.");
+renderIdlePhase("Camera starting… Connect to the server, then describe your task.");
 </script>
 </body>
 </html>
