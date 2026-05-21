@@ -6,331 +6,138 @@
 <title>Monitor AI — Industrial Vision</title>
 <style>
   :root {
-    --bg: #0a0a0f;
-    --surface: #111118;
-    --card: #16161f;
-    --border: #1e1e2e;
-    --accent: #6c63ff;
-    --accent2: #00d4aa;
-    --warn: #ffb800;
-    --danger: #ff4757;
-    --text: #e8e8f0;
-    --muted: #6b6b80;
-    --green: #2ed573;
+    --bg: #0a0a0f; --surface: #111118; --card: #16161f;
+    --border: #1e1e2e; --accent: #6c63ff; --accent2: #00d4aa;
+    --warn: #ffb800; --danger: #ff4757; --text: #e8e8f0;
+    --muted: #6b6b80; --green: #2ed573;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'Inter', -apple-system, sans-serif;
-    min-height: 100vh;
-    overflow-x: hidden;
-  }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', -apple-system, sans-serif; min-height: 100vh; overflow-x: hidden; }
 
-  /* ── HEADER ── */
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 20px;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    position: sticky;
-    top: 0;
-    z-index: 100;
-  }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
   .logo { display: flex; align-items: center; gap: 10px; }
-  .logo-icon {
-    width: 32px; height: 32px; border-radius: 8px;
-    background: linear-gradient(135deg, var(--accent), var(--accent2));
-    display: flex; align-items: center; justify-content: center;
-    font-size: 16px;
-  }
-  .logo-text { font-size: 16px; font-weight: 700; letter-spacing: -0.3px; }
-  .logo-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
-  .conn-badge {
-    display: flex; align-items: center; gap: 6px;
-    padding: 5px 12px; border-radius: 20px;
-    background: var(--card); border: 1px solid var(--border);
-    font-size: 12px; font-weight: 500;
-  }
-  .conn-dot {
-    width: 7px; height: 7px; border-radius: 50%;
-    background: var(--muted); transition: background 0.3s;
-  }
+  .logo-icon { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: flex; align-items: center; justify-content: center; font-size: 15px; }
+  .logo-text { font-size: 15px; font-weight: 700; }
+  .logo-sub { font-size: 10px; color: var(--muted); }
+  .conn-badge { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 20px; background: var(--card); border: 1px solid var(--border); font-size: 11px; }
+  .conn-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); transition: background .3s; }
   .conn-dot.online { background: var(--green); box-shadow: 0 0 6px var(--green); }
   .conn-dot.error { background: var(--danger); }
 
-  /* ── LAYOUT ── */
-  .main { display: flex; flex-direction: column; height: calc(100vh - 57px); }
+  .main { display: flex; flex-direction: column; height: calc(100vh - 54px); }
 
-  /* ── CAMERA ── */
-  .camera-wrap {
-    position: relative;
-    flex: 1;
-    background: #000;
-    overflow: hidden;
-    min-height: 240px;
-  }
-  #videoEl {
-    width: 100%; height: 100%;
-    object-fit: cover; display: block;
-  }
+  /* CAMERA */
+  .camera-wrap { position: relative; flex: 0 0 45vw; min-height: 220px; max-height: 42vh; background: #000; overflow: hidden; }
+  #videoEl { width: 100%; height: 100%; object-fit: cover; display: block; }
   #canvasEl { display: none; }
+  .cam-overlay { position: absolute; inset: 0; pointer-events: none; }
+  .corner { position: absolute; width: 18px; height: 18px; border-color: var(--accent2); border-style: solid; }
+  .corner-tl { top: 10px; left: 10px; border-width: 2px 0 0 2px; }
+  .corner-tr { top: 10px; right: 10px; border-width: 2px 2px 0 0; }
+  .corner-bl { bottom: 10px; left: 10px; border-width: 0 0 2px 2px; }
+  .corner-br { bottom: 10px; right: 10px; border-width: 0 2px 2px 0; }
+  .scan-line { position: absolute; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--accent2), transparent); opacity: 0; }
+  .scan-line.active { animation: scan 2.5s ease-in-out infinite; }
+  @keyframes scan { 0%{top:0;opacity:0} 10%{opacity:.8} 90%{opacity:.8} 100%{top:100%;opacity:0} }
 
-  /* camera overlays */
-  .cam-overlay {
-    position: absolute; inset: 0;
-    pointer-events: none;
-  }
-  .scan-line {
-    position: absolute; left: 0; right: 0;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, var(--accent2), transparent);
-    opacity: 0;
-    animation: scan 3s ease-in-out infinite;
-  }
-  @keyframes scan {
-    0% { top: 0; opacity: 0; }
-    10% { opacity: 0.8; }
-    90% { opacity: 0.8; }
-    100% { top: 100%; opacity: 0; }
-  }
-  .scan-line.active { opacity: 1; }
-  .corner { position: absolute; width: 20px; height: 20px; border-color: var(--accent2); border-style: solid; }
-  .corner-tl { top: 12px; left: 12px; border-width: 2px 0 0 2px; }
-  .corner-tr { top: 12px; right: 12px; border-width: 2px 2px 0 0; }
-  .corner-bl { bottom: 12px; left: 12px; border-width: 0 0 2px 2px; }
-  .corner-br { bottom: 12px; right: 12px; border-width: 0 2px 2px 0; }
+  .rec-indicator { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.75); backdrop-filter: blur(6px); border: 1px solid var(--border); border-radius: 20px; padding: 4px 12px; font-size: 11px; display: flex; align-items: center; gap: 6px; }
+  .rec-indicator.recording { border-color: var(--danger); color: var(--danger); }
+  .rec-indicator.monitoring { border-color: var(--accent2); color: var(--accent2); }
+  .rec-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .rec-dot.blink { animation: blink 1s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.2} }
 
-  .cam-status {
-    position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
-    background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
-    border: 1px solid var(--border); border-radius: 20px;
-    padding: 5px 14px; font-size: 12px; font-weight: 500;
-    display: flex; align-items: center; gap: 6px;
-  }
-  .cam-status.monitoring { border-color: var(--accent2); color: var(--accent2); }
-  .cam-status.alert { border-color: var(--danger); color: var(--danger);
-    animation: pulse-border 1s infinite; }
-  @keyframes pulse-border {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(255,71,87,0.4); }
-    50% { box-shadow: 0 0 0 6px rgba(255,71,87,0); }
-  }
+  /* live counter overlay */
+  .live-counter { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.85); backdrop-filter: blur(8px); border: 1px solid var(--accent); border-radius: 12px; padding: 8px 20px; text-align: center; display: none; }
+  .live-counter.show { display: block; }
+  .counter-num { font-size: 32px; font-weight: 800; color: var(--accent2); line-height: 1; }
+  .counter-label { font-size: 10px; color: var(--muted); margin-top: 2px; }
 
-  .cam-stats {
-    position: absolute; bottom: 12px; left: 12px;
-    display: flex; gap: 8px;
-  }
-  .stat-chip {
-    background: rgba(0,0,0,0.75); backdrop-filter: blur(6px);
-    border: 1px solid var(--border); border-radius: 8px;
-    padding: 4px 10px; font-size: 11px;
-  }
-  .stat-chip span { color: var(--accent2); font-weight: 700; }
+  /* PANEL */
+  .bottom-panel { flex: 1; background: var(--surface); border-top: 1px solid var(--border); overflow-y: auto; display: flex; flex-direction: column; }
+  .tunnel-bar { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; gap: 8px; align-items: center; }
+  .tunnel-input { flex: 1; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; color: var(--text); font-size: 11px; font-family: monospace; outline: none; }
+  .tunnel-input:focus { border-color: var(--accent); }
+  .tunnel-btn { padding: 7px 12px; border-radius: 8px; background: var(--accent); border: none; color: #fff; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .tunnel-label { font-size: 10px; color: var(--muted); white-space: nowrap; }
 
-  /* ── BOTTOM PANEL ── */
-  .bottom-panel {
-    background: var(--surface);
-    border-top: 1px solid var(--border);
-    max-height: 55vh;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-  }
+  .phase-ui { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .phase-header { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .phase-step { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex-shrink: 0; }
 
-  /* ── PHASE UI ── */
-  .phase-ui {
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .phase-header {
-    display: flex; align-items: center; gap: 8px;
-    font-size: 13px; color: var(--muted);
-  }
-  .phase-step {
-    width: 22px; height: 22px; border-radius: 50%;
-    background: var(--accent); color: #fff;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 11px; font-weight: 700; flex-shrink: 0;
-  }
-
-  .ai-bubble {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px; border-top-left-radius: 3px;
-    padding: 12px 14px;
-    font-size: 13px; line-height: 1.5;
-    color: var(--text);
-    position: relative;
-  }
+  .ai-bubble { background: var(--card); border: 1px solid var(--border); border-radius: 12px; border-top-left-radius: 3px; padding: 10px 12px; font-size: 12px; line-height: 1.5; }
   .ai-bubble.thinking { border-color: var(--accent); }
   .ai-bubble.ok { border-color: var(--green); }
   .ai-bubble.warn { border-color: var(--warn); }
   .ai-bubble.bad { border-color: var(--danger); }
+  .bubble-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin-bottom: 3px; }
 
-  .bubble-label {
-    font-size: 10px; font-weight: 700;
-    text-transform: uppercase; letter-spacing: 0.5px;
-    color: var(--muted); margin-bottom: 4px;
-  }
-
-  /* checklist */
-  .check-list { list-style: none; display: flex; flex-direction: column; gap: 4px; }
-  .check-list li { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; line-height: 1.4; }
-  .check-list li::before { content: "•"; color: var(--accent2); flex-shrink: 0; margin-top: 1px; }
-  .check-list li.warn::before { color: var(--warn); content: "⚠"; }
+  .check-list { list-style: none; display: flex; flex-direction: column; gap: 3px; margin-top: 6px; }
+  .check-list li { display: flex; align-items: flex-start; gap: 6px; font-size: 11px; line-height: 1.4; }
+  .check-list li::before { content: "•"; color: var(--accent2); flex-shrink: 0; }
   .check-list li.ok::before { color: var(--green); content: "✓"; }
+  .check-list li.warn::before { color: var(--warn); content: "⚠"; }
 
-  /* ── INPUT ROW ── */
-  .input-row {
-    display: flex; gap: 8px; align-items: flex-end;
-    padding: 0 16px 16px;
-  }
-  .text-input {
-    flex: 1;
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 10px; padding: 10px 14px;
-    color: var(--text); font-size: 13px;
-    resize: none; outline: none;
-    font-family: inherit; line-height: 1.4;
-    min-height: 42px; max-height: 100px;
-  }
+  /* chunk feed */
+  .chunk-feed { padding: 0 14px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .chunk-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .chunk-card.has-event { border-color: var(--accent2); }
+  .chunk-card.struggling { border-color: var(--warn); }
+  .chunk-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 3px; }
+  .chunk-badge { font-size: 9px; font-weight: 700; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; }
+  .chunk-badge.event { background: rgba(0,212,170,.15); color: var(--accent2); }
+  .chunk-badge.idle { background: rgba(107,107,128,.15); color: var(--muted); }
+  .chunk-badge.stuck { background: rgba(255,184,0,.15); color: var(--warn); }
+  .chunk-text { font-size: 11px; color: var(--text); }
+  .chunk-strategy { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  /* FINAL REPORT */
+  .report-card { margin: 14px; background: var(--card); border: 1px solid var(--accent); border-radius: 14px; padding: 16px; }
+  .report-title { font-size: 13px; font-weight: 700; color: var(--accent2); margin-bottom: 10px; }
+  .report-count { font-size: 48px; font-weight: 900; color: var(--accent); line-height: 1; margin-bottom: 4px; }
+  .report-count-label { font-size: 11px; color: var(--muted); margin-bottom: 12px; }
+  .report-section { margin-top: 10px; }
+  .report-section-title { font-size: 9px; font-weight: 700; text-transform: uppercase; color: var(--muted); letter-spacing: .5px; margin-bottom: 4px; }
+  .report-text { font-size: 12px; line-height: 1.5; color: var(--text); }
+  .report-obs { font-size: 11px; color: var(--text); padding: 3px 0; border-bottom: 1px solid var(--border); }
+  .report-meta { display: flex; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .report-meta-item { font-size: 10px; color: var(--muted); }
+  .report-meta-item span { color: var(--accent2); font-weight: 600; }
+
+  /* input & buttons */
+  .input-row { display: flex; gap: 8px; align-items: flex-end; padding: 0 14px 12px; }
+  .text-input { flex: 1; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; color: var(--text); font-size: 12px; resize: none; outline: none; font-family: inherit; line-height: 1.4; min-height: 40px; max-height: 90px; }
   .text-input:focus { border-color: var(--accent); }
   .text-input::placeholder { color: var(--muted); }
-
-  .icon-btn {
-    width: 42px; height: 42px; border-radius: 10px;
-    border: 1px solid var(--border);
-    background: var(--card); color: var(--text);
-    display: flex; align-items: center; justify-content: center;
-    cursor: pointer; font-size: 18px; flex-shrink: 0;
-    transition: all 0.2s; outline: none;
-  }
-  .icon-btn:hover { border-color: var(--accent); background: var(--accent); }
+  .icon-btn { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 17px; flex-shrink: 0; transition: all .2s; outline: none; }
+  .icon-btn:hover, .icon-btn.primary { border-color: var(--accent); background: var(--accent); }
   .icon-btn.recording { background: var(--danger); border-color: var(--danger); animation: pulse 1.5s infinite; }
-  .icon-btn.primary { background: var(--accent); border-color: var(--accent); }
-  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.6} }
 
-  /* ── ACTION BUTTONS ── */
-  .action-row {
-    display: flex; gap: 8px; padding: 0 16px 12px;
-    flex-wrap: wrap;
-  }
-  .action-btn {
-    flex: 1; min-width: 120px;
-    padding: 10px 16px; border-radius: 10px;
-    border: 1px solid var(--border);
-    background: var(--card); color: var(--text);
-    font-size: 13px; font-weight: 600; cursor: pointer;
-    transition: all 0.2s; outline: none;
-  }
+  .action-row { display: flex; gap: 8px; padding: 0 14px 10px; flex-wrap: wrap; }
+  .action-btn { flex: 1; min-width: 110px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; transition: all .2s; outline: none; }
   .action-btn:hover { border-color: var(--accent); }
   .action-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   .action-btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
-  .action-btn.success { background: var(--green); border-color: var(--green); color: #000; }
-  .action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .action-btn.success { background: var(--green); border-color: var(--green); color: #000; font-weight: 700; }
+  .action-btn.record-btn { background: var(--danger); border-color: var(--danger); color: #fff; font-size: 13px; }
+  .action-btn:disabled { opacity: .4; cursor: not-allowed; }
 
-  /* ── ANALYSIS CARDS ── */
-  .analysis-feed {
-    padding: 0 16px 16px;
-    display: flex; flex-direction: column; gap: 8px;
-  }
-  .analysis-card {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 10px; padding: 10px 12px;
-  }
-  .analysis-card.alert { border-color: var(--danger); }
-  .analysis-card.warning { border-color: var(--warn); }
-  .analysis-card.ok { border-color: var(--border); }
-  .card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-  .status-badge {
-    padding: 2px 8px; border-radius: 6px; font-size: 10px; font-weight: 700;
-    text-transform: uppercase;
-  }
-  .status-badge.ok { background: rgba(46,213,115,0.15); color: var(--green); }
-  .status-badge.warning { background: rgba(255,184,0,0.15); color: var(--warn); }
-  .status-badge.alert { background: rgba(255,71,87,0.15); color: var(--danger); }
-  .card-time { font-size: 10px; color: var(--muted); }
-  .card-detail { font-size: 12px; line-height: 1.4; color: var(--text); }
-  .card-count {
-    display: inline-flex; align-items: center; gap: 4px;
-    font-size: 11px; color: var(--accent2); margin-top: 4px;
-    font-weight: 600;
-  }
-
-  /* ── IMAGE PREVIEW ── */
-  .img-preview-wrap {
-    position: relative; padding: 0 16px 8px;
-  }
-  .img-preview {
-    width: 100%; max-height: 140px; object-fit: cover;
-    border-radius: 8px; border: 1px solid var(--border);
-  }
-  .img-overlay-btn {
-    position: absolute; top: 8px; right: 24px;
-    background: rgba(0,0,0,0.8); border: 1px solid var(--border);
-    color: var(--text); border-radius: 6px; padding: 4px 10px;
-    font-size: 11px; cursor: pointer;
-  }
-
-  /* ── TUNNEL INPUT ── */
-  .tunnel-bar {
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--border);
-    display: flex; gap: 8px; align-items: center;
-  }
-  .tunnel-input {
-    flex: 1; background: var(--card); border: 1px solid var(--border);
-    border-radius: 8px; padding: 7px 12px;
-    color: var(--text); font-size: 12px; font-family: monospace;
-    outline: none;
-  }
-  .tunnel-input:focus { border-color: var(--accent); }
-  .tunnel-btn {
-    padding: 7px 14px; border-radius: 8px;
-    background: var(--accent); border: none; color: #fff;
-    font-size: 12px; font-weight: 600; cursor: pointer;
-  }
-  .tunnel-label { font-size: 11px; color: var(--muted); white-space: nowrap; }
-
-  /* ── MONITORING CONTROLS ── */
-  .monitor-controls {
-    padding: 10px 16px;
-    display: flex; gap: 8px; align-items: center;
-    border-bottom: 1px solid var(--border);
-  }
-  .interval-label { font-size: 11px; color: var(--muted); }
-  .interval-select {
-    background: var(--card); border: 1px solid var(--border);
-    color: var(--text); border-radius: 6px; padding: 4px 8px;
-    font-size: 12px; outline: none; cursor: pointer;
-  }
-
-  /* scrollbar */
-  ::-webkit-scrollbar { width: 4px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
-
-  /* fade in */
-  .fade-in { animation: fadeIn 0.3s ease; }
-  @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+  .img-preview-wrap { padding: 0 14px 8px; }
+  .img-preview { width: 100%; max-height: 120px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
 
   .hidden { display: none !important; }
+  .fade-in { animation: fadeIn .3s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(5px)} to{opacity:1;transform:translateY(0)} }
+  ::-webkit-scrollbar { width: 3px; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
 </style>
 </head>
 <body>
-
 <header>
   <div class="logo">
     <div class="logo-icon">👁</div>
-    <div>
-      <div class="logo-text">Monitor AI</div>
-      <div class="logo-sub">Industrial Vision</div>
-    </div>
+    <div><div class="logo-text">Monitor AI</div><div class="logo-sub">Industrial Vision</div></div>
   </div>
   <div class="conn-badge">
     <div class="conn-dot" id="connDot"></div>
@@ -339,619 +146,492 @@
 </header>
 
 <div class="main">
-  <!-- Camera -->
   <div class="camera-wrap">
     <video id="videoEl" autoplay playsinline muted></video>
     <canvas id="canvasEl"></canvas>
     <div class="cam-overlay">
       <div class="scan-line" id="scanLine"></div>
-      <div class="corner corner-tl"></div>
-      <div class="corner corner-tr"></div>
-      <div class="corner corner-bl"></div>
-      <div class="corner corner-br"></div>
+      <div class="corner corner-tl"></div><div class="corner corner-tr"></div>
+      <div class="corner corner-bl"></div><div class="corner corner-br"></div>
     </div>
-    <div class="cam-status" id="camStatus">Camera off</div>
-    <div class="cam-stats" id="camStats" style="display:none">
-      <div class="stat-chip">Frames: <span id="frameCount">0</span></div>
-      <div class="stat-chip">Analyses: <span id="analysisCount">0</span></div>
-      <div class="stat-chip">Alerts: <span id="alertCount">0</span></div>
+    <div class="rec-indicator" id="recIndicator">
+      <div class="rec-dot" id="recDot"></div>
+      <span id="recLabel">Camera ready</span>
+    </div>
+    <div class="live-counter" id="liveCounter">
+      <div class="counter-num" id="counterNum">0</div>
+      <div class="counter-label" id="counterLabel">events detected</div>
     </div>
   </div>
 
-  <!-- Bottom Panel -->
   <div class="bottom-panel" id="bottomPanel">
-
-    <!-- Tunnel URL bar -->
     <div class="tunnel-bar" id="tunnelBar">
-      <span class="tunnel-label">Server URL:</span>
-      <input class="tunnel-input" id="serverUrl" placeholder="ws://your-tunnel-url/ws" />
+      <span class="tunnel-label">Server:</span>
+      <input class="tunnel-input" id="serverUrl" placeholder="wss://your-tunnel.trycloudflare.com/ws" />
       <button class="tunnel-btn" onclick="connect()">Connect</button>
     </div>
-
-    <!-- Phase UI -->
-    <div class="phase-ui" id="phaseUi">
-      <!-- dynamic content injected here -->
-    </div>
-
-    <!-- Monitoring controls (shown during monitoring) -->
-    <div class="monitor-controls hidden" id="monitorControls">
-      <span class="interval-label">Analysis every:</span>
-      <select class="interval-select" onchange="setInterval_(this.value)">
-        <option value="2">2s</option>
-        <option value="4" selected>4s</option>
-        <option value="6">6s</option>
-        <option value="10">10s</option>
-        <option value="15">15s</option>
-      </select>
-      <button class="action-btn danger" style="flex:0;padding:6px 12px;font-size:12px" onclick="stopMonitoring()">Stop</button>
-    </div>
-
-    <!-- Analysis feed (shown during monitoring) -->
-    <div class="analysis-feed hidden" id="analysisFeed"></div>
-
-    <!-- Input row -->
+    <div class="phase-ui" id="phaseUi"></div>
+    <div class="chunk-feed hidden" id="chunkFeed"></div>
     <div class="input-row" id="inputRow">
-      <textarea class="text-input" id="textInput" rows="1"
-        placeholder="Describe your task..." onkeydown="onKey(event)"></textarea>
-      <button class="icon-btn" id="voiceBtn" onclick="toggleVoice()" title="Voice input">🎤</button>
+      <textarea class="text-input" id="textInput" rows="1" placeholder="Describe your task..." onkeydown="onKey(event)"></textarea>
+      <button class="icon-btn" id="voiceBtn" onclick="toggleVoice()" title="Voice">🎤</button>
       <button class="icon-btn primary" onclick="sendText()" title="Send">↑</button>
     </div>
-
-    <!-- Action buttons -->
     <div class="action-row hidden" id="actionRow"></div>
-
   </div>
 </div>
 
 <script>
-// ── STATE ──────────────────────────────────────────────────────────────────
-let ws = null;
-let stream = null;
-let recording = false;
-let recognition = null;
+let ws = null, stream = null, recognition = null, recording = false;
 let phase = "idle";
-let monitoringActive = false;
 let frameTimer = null;
-let frameCount = 0, analysisCount = 0, alertCount = 0;
+let totalEvents = 0;
 let currentTask = "";
 
-// ── WEBSOCKET ──────────────────────────────────────────────────────────────
+// ── WEBSOCKET ────────────────────────────────────────────────────────────────
 function connect() {
   const url = document.getElementById("serverUrl").value.trim();
-  if (!url) { showMessage("Enter server URL first", "warn"); return; }
-
+  if (!url) { flash("Enter server URL first", "bad"); return; }
   if (ws) { ws.close(); ws = null; }
-
-  try {
-    ws = new WebSocket(url);
-  } catch(e) {
-    setConn(false); showMessage("Invalid URL", "bad"); return;
-  }
-
-  ws.onopen = () => {
-    setConn(true);
-    document.getElementById("tunnelBar").style.display = "none";
-  };
-
-  ws.onmessage = (e) => {
-    try { handleMsg(JSON.parse(e.data)); }
-    catch(err) { console.error(err); }
-  };
-
-  ws.onclose = () => {
-    setConn(false);
-    document.getElementById("tunnelBar").style.display = "flex";
-    stopCameraStream();
-  };
-
+  try { ws = new WebSocket(url); } catch(e) { setConn(false); return; }
+  ws.onopen = () => { setConn(true); document.getElementById("tunnelBar").style.display = "none"; };
+  ws.onmessage = e => { try { handle(JSON.parse(e.data)); } catch(err) {} };
+  ws.onclose = () => { setConn(false); document.getElementById("tunnelBar").style.display = "flex"; stopAllTimers(); };
   ws.onerror = () => setConn(false);
 }
 
-function send(obj) {
+function wsSend(obj) {
   if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj));
 }
 
-function setConn(online) {
-  document.getElementById("connDot").className = "conn-dot" + (online ? " online" : "");
-  document.getElementById("connLabel").textContent = online ? "Online" : "Disconnected";
+function setConn(ok) {
+  document.getElementById("connDot").className = "conn-dot" + (ok ? " online" : "");
+  document.getElementById("connLabel").textContent = ok ? "Online" : "Disconnected";
 }
 
-// ── MESSAGE HANDLER ────────────────────────────────────────────────────────
-function handleMsg(msg) {
+// ── MESSAGE HANDLER ───────────────────────────────────────────────────────────
+function handle(msg) {
   const t = msg.type;
-
-  if (t === "welcome") {
-    phase = "idle";
-    renderIdlePhase(msg.message);
-  }
-  else if (t === "processing" || t === "processing_voice" || t === "analyzing") {
-    showThinking(msg.message || "Processing...");
-  }
-  else if (t === "task_understood") {
-    phase = "reference";
-    renderReferencePhase(msg);
-  }
-  else if (t === "reference_ok") {
-    phase = "env_check";
-    renderEnvCheckPhase(msg);
-  }
-  else if (t === "reference_issue") {
-    renderReferenceIssue(msg);
-  }
-  else if (t === "env_ok") {
-    phase = "ready";
-    renderReadyPhase(msg);
-  }
-  else if (t === "env_issue") {
-    renderEnvIssue(msg);
-  }
-  else if (t === "monitoring_started") {
-    phase = "monitoring";
-    startMonitoringUI(msg);
-  }
-  else if (t === "analysis") {
-    handleAnalysis(msg);
-  }
-  else if (t === "task_updated") {
-    handleTaskUpdate(msg);
-  }
-  else if (t === "stopped") {
-    stopMonitoringUI();
-  }
-  else if (t === "task_set") {
-    currentTask = msg.task;
-  }
+  if (t === "welcome") renderIdle(msg.message);
+  else if (t === "processing" || t === "processing_voice") showThinking(msg.message || "Processing...");
+  else if (t === "task_understood") renderReference(msg);
+  else if (t === "reference_ok") renderEnvCheck(msg);
+  else if (t === "reference_issue") renderRefIssue(msg);
+  else if (t === "env_ok") renderReady(msg);
+  else if (t === "env_issue") renderEnvIssue(msg);
+  else if (t === "monitoring_started") startLiveUI(msg);
+  else if (t === "analysis") handleLiveAnalysis(msg);
+  else if (t === "task_updated") handleTaskUpdate(msg);
+  else if (t === "generating_strategies") showThinking(msg.message);
+  else if (t === "strategies_ready") renderStrategiesReady(msg);
+  else if (t === "recording_started") onRecordingStarted(msg);
+  else if (t === "chunk_result") onChunkResult(msg);
+  else if (t === "strategy_switch") onStrategySwitch(msg);
+  else if (t === "asking_claude") showThinking(msg.message);
+  else if (t === "detection_issue") onDetectionIssue(msg);
+  else if (t === "compiling_report") showThinking(msg.message);
+  else if (t === "final_report") renderFinalReport(msg);
+  else if (t === "stopped") { phase = "idle"; renderIdle("Stopped. Describe a new task to begin."); }
+  else if (t === "info") addBubble(msg.message, "");
 }
 
-// ── PHASE RENDERERS ────────────────────────────────────────────────────────
-function renderIdlePhase(message) {
-  setActions([]);
-  setPhaseContent(`
-    <div class="phase-header">
-      <div class="phase-step">1</div>
-      <span>Describe your monitoring task</span>
-    </div>
-    <div class="ai-bubble">
-      <div class="bubble-label">Monitor AI</div>
-      ${message}
-    </div>
+// ── PHASE RENDERERS ───────────────────────────────────────────────────────────
+function renderIdle(msg) {
+  phase = "idle"; setActions([]);
+  setPhase(`
+    <div class="phase-header"><div class="phase-step">1</div><span>Describe your task</span></div>
+    <div class="ai-bubble"><div class="bubble-label">Monitor AI</div>${msg}</div>
   `);
-  setInputPlaceholder("e.g. Count brown boxes moving right to left on the belt...");
+  setPlaceholder("e.g. Count how many pages I turn in the book...");
 }
 
-function renderReferencePhase(msg) {
-  currentTask = msg.task;
-  const items = buildCheckItems(msg.task_config);
-  setPhaseContent(`
-    <div class="phase-header">
-      <div class="phase-step">2</div>
-      <span>Reference image needed</span>
+function renderReference(msg) {
+  currentTask = msg.task; phase = "reference";
+  const items = fmtConfig(msg.task_config);
+  setPhase(`
+    <div class="phase-header"><div class="phase-step">2</div><span>Reference image</span></div>
+    <div class="ai-bubble ok fade-in"><div class="bubble-label">Task understood</div>
+      <strong>${msg.task}</strong>${items ? `<ul class="check-list">${items}</ul>` : ""}
     </div>
-    <div class="ai-bubble ok fade-in">
-      <div class="bubble-label">Task understood</div>
-      <strong>${msg.task}</strong>
-      ${items ? `<ul class="check-list" style="margin-top:8px">${items}</ul>` : ""}
-    </div>
-    <div class="ai-bubble thinking fade-in">
-      <div class="bubble-label">Monitor AI asks</div>
-      ${msg.reference_request}
-    </div>
+    <div class="ai-bubble thinking fade-in"><div class="bubble-label">Monitor AI asks</div>${msg.reference_request}</div>
   `);
   setActions([
-    { label: "📷 Take Reference Photo", fn: "captureReference()", cls: "primary" },
-    { label: "🖼 Upload Image", fn: "uploadReference()", cls: "" }
-  ]);
-  setInputPlaceholder("Or describe the object in more detail...");
-}
-
-function renderReferenceIssue(msg) {
-  const issues = (msg.issues || []).map(i => `<li class="warn">${i}</li>`).join("");
-  const questions = (msg.clarification_questions || []).map(q => `<li>${q}</li>`).join("");
-  setPhaseContent(`
-    <div class="ai-bubble bad fade-in">
-      <div class="bubble-label">Issue with reference</div>
-      ${msg.summary || msg.message || "I need a clearer reference image."}
-      ${issues ? `<ul class="check-list" style="margin-top:8px">${issues}</ul>` : ""}
-      ${questions ? `<ul class="check-list" style="margin-top:6px">${questions}</ul>` : ""}
-    </div>
-    ${msg.camera_guidance ? `
-    <div class="ai-bubble warn fade-in">
-      <div class="bubble-label">Camera guidance</div>
-      ${msg.camera_guidance}
-    </div>` : ""}
-  `);
-  setActions([
-    { label: "📷 Try Again", fn: "captureReference()", cls: "primary" },
-    { label: "🖼 Upload Different Image", fn: "uploadReference()", cls: "" }
+    {label:"📷 Take Photo", fn:"captureReference()", cls:"primary"},
+    {label:"🖼 Upload", fn:"uploadReference()", cls:""}
   ]);
 }
 
-function renderEnvCheckPhase(msg) {
-  const adjustments = (msg.adjustments_needed || []).map(a => `<li>${a}</li>`).join("");
-  setPhaseContent(`
-    <div class="phase-header">
-      <div class="phase-step">3</div>
-      <span>Environment setup check</span>
+function renderRefIssue(msg) {
+  const issues = (msg.issues||[]).map(i=>`<li class="warn">${i}</li>`).join("");
+  setPhase(`
+    <div class="ai-bubble bad fade-in"><div class="bubble-label">Issue</div>
+      ${msg.summary||msg.message||"Need clearer image."}
+      ${issues?`<ul class="check-list">${issues}</ul>`:""}
     </div>
-    <div class="ai-bubble ok fade-in">
-      <div class="bubble-label">Reference confirmed</div>
-      ${msg.target_description || "Target identified successfully."}
-      ${msg.camera_guidance ? `<p style="margin-top:6px;color:var(--accent2)">${msg.camera_guidance}</p>` : ""}
-      ${adjustments ? `<ul class="check-list" style="margin-top:8px">${adjustments}</ul>` : ""}
+    ${msg.camera_guidance?`<div class="ai-bubble warn fade-in"><div class="bubble-label">Tip</div>${msg.camera_guidance}</div>`:""}
+  `);
+  setActions([{label:"📷 Try Again",fn:"captureReference()",cls:"primary"},{label:"🖼 Upload",fn:"uploadReference()",cls:""}]);
+}
+
+function renderEnvCheck(msg) {
+  phase = "env_check";
+  setPhase(`
+    <div class="phase-header"><div class="phase-step">3</div><span>Environment check</span></div>
+    <div class="ai-bubble ok fade-in"><div class="bubble-label">Reference confirmed</div>
+      ${msg.target_description||"Target identified."}
+      ${msg.camera_guidance?`<p style="margin-top:6px;color:var(--accent2)">${msg.camera_guidance}</p>`:""}
     </div>
-    <div class="ai-bubble thinking fade-in">
-      <div class="bubble-label">Monitor AI asks</div>
-      Now point the camera at the actual work area and capture the environment so I can verify setup.
+    <div class="ai-bubble thinking fade-in"><div class="bubble-label">Monitor AI</div>
+      Now show me the actual work area so I can verify setup.
     </div>
   `);
-  setActions([
-    { label: "📷 Show Work Area", fn: "captureEnv()", cls: "primary" },
-  ]);
+  setActions([{label:"📷 Show Work Area",fn:"captureEnv()",cls:"primary"}]);
 }
 
 function renderEnvIssue(msg) {
-  setPhaseContent(`
-    <div class="ai-bubble warn fade-in">
-      <div class="bubble-label">Camera placement issue</div>
-      ${msg.placement_advice || msg.message || "Please adjust the camera position."}
+  setPhase(`
+    <div class="ai-bubble warn fade-in"><div class="bubble-label">Camera placement</div>${msg.placement_advice||msg.message}</div>
+    ${msg.background_issues&&msg.background_issues.length?`
+    <div class="ai-bubble bad fade-in"><div class="bubble-label">Issues</div>
+      <ul class="check-list">${msg.background_issues.map(i=>`<li class="warn">${i}</li>`).join("")}</ul>
+    </div>`:""}
+  `);
+  setActions([{label:"📷 Retry",fn:"captureEnv()",cls:"primary"}]);
+}
+
+function renderReady(msg) {
+  phase = "ready";
+  setPhase(`
+    <div class="phase-header"><div class="phase-step">4</div><span>Ready</span></div>
+    <div class="ai-bubble ok fade-in"><div class="bubble-label">Setup confirmed</div>${msg.message||"Good to go!"}</div>
+    <div class="ai-bubble thinking fade-in"><div class="bubble-label">Choose mode</div>
+      <strong>Recording mode</strong> — press record, perform the action, get a count report.<br>
+      <strong>Live mode</strong> — continuous watching with alerts every few seconds.
     </div>
-    ${msg.background_issues && msg.background_issues.length ? `
-    <div class="ai-bubble bad fade-in">
-      <div class="bubble-label">Potential issues</div>
-      <ul class="check-list">
-        ${msg.background_issues.map(i => `<li class="warn">${i}</li>`).join("")}
-      </ul>
-    </div>` : ""}
   `);
   setActions([
-    { label: "📷 Retry Environment Check", fn: "captureEnv()", cls: "primary" },
+    {label:"⏺ Start Recording",fn:"startRecording()",cls:"record-btn"},
+    {label:"▶ Live Monitor",fn:"startLiveMonitor()",cls:"success"},
   ]);
 }
 
-function renderReadyPhase(msg) {
-  setPhaseContent(`
-    <div class="phase-header">
-      <div class="phase-step">4</div>
-      <span>Ready to monitor</span>
-    </div>
+// ── STRATEGY SETUP ────────────────────────────────────────────────────────────
+function renderStrategiesReady(msg) {
+  setPhase(`
+    <div class="phase-header"><div class="phase-step">5</div><span>Detection ready</span></div>
     <div class="ai-bubble ok fade-in">
-      <div class="bubble-label">Setup confirmed</div>
-      ${msg.message || "Everything looks good!"}
+      <div class="bubble-label">What I'm tracking</div>
+      <strong>${msg.proxy_signal}</strong><br>
+      <span style="color:var(--muted);font-size:11px">${msg.what_counts}</span>
+    </div>
+    <div class="ai-bubble thinking fade-in">
+      <div class="bubble-label">Setup instruction</div>
+      ${msg.setup_instructions}
+    </div>
+  `);
+  setActions([{label:"⏹ Stop Recording",fn:"stopRecording()",cls:"danger"}]);
+  document.getElementById("chunkFeed").classList.remove("hidden");
+}
+
+// ── RECORDING ─────────────────────────────────────────────────────────────────
+async function startRecording() {
+  if (!ws || ws.readyState !== 1) { flash("Not connected","bad"); return; }
+  if (!stream) await startCamera();
+  wsSend({type:"start_recording"});
+}
+
+function onRecordingStarted(msg) {
+  phase = "recording"; totalEvents = 0;
+  setRecIndicator("recording", "● REC");
+  document.getElementById("liveCounter").classList.add("show");
+  document.getElementById("counterNum").textContent = "0";
+  document.getElementById("counterLabel").textContent = currentTask.substring(0,30);
+  document.getElementById("scanLine").classList.add("active");
+  if (frameTimer) clearInterval(frameTimer);
+  frameTimer = setInterval(sendRecordingFrame, 300); // ~3fps to server
+}
+
+function onChunkResult(msg) {
+  totalEvents = msg.total_events || 0;
+  document.getElementById("counterNum").textContent = totalEvents;
+
+  const feed = document.getElementById("chunkFeed");
+  const hasEvent = msg.events_this_chunk > 0;
+  const struggling = msg.struggling;
+  const card = document.createElement("div");
+  card.className = `chunk-card fade-in${hasEvent?" has-event":struggling?" struggling":""}`;
+  card.innerHTML = `
+    <div class="chunk-top">
+      <span class="chunk-badge ${hasEvent?"event":struggling?"stuck":"idle"}">
+        ${hasEvent?`+${msg.events_this_chunk} event${msg.events_this_chunk>1?"s":""}`:struggling?"adjusting":"watching"}
+      </span>
+      <span style="font-size:10px;color:var(--muted)">${msg.duration}s</span>
+    </div>
+    <div class="chunk-text">${msg.message}</div>
+    <div class="chunk-strategy">Strategy: ${msg.strategy} · Motion: ${Math.round((msg.motion_ratio||0)*100)}%</div>
+  `;
+  feed.insertBefore(card, feed.firstChild);
+  if (feed.children.length > 15) feed.removeChild(feed.lastChild);
+}
+
+function onStrategySwitch(msg) {
+  const card = document.createElement("div");
+  card.className = "chunk-card warn fade-in";
+  card.innerHTML = `
+    <div class="chunk-top"><span class="chunk-badge stuck">switching</span></div>
+    <div class="chunk-text">${msg.message}</div>
+    ${msg.user_instruction?`<div class="chunk-strategy" style="color:var(--warn)">${msg.user_instruction}</div>`:""}
+  `;
+  document.getElementById("chunkFeed").insertBefore(card, document.getElementById("chunkFeed").firstChild);
+}
+
+function onDetectionIssue(msg) {
+  stopRecording();
+  setPhase(`
+    <div class="ai-bubble bad fade-in">
+      <div class="bubble-label">Detection issue</div>
+      ${msg.message}<br>
+      <strong style="color:var(--warn)">${msg.user_instruction||"Try adjusting camera position."}</strong>
+    </div>
+    <div class="ai-bubble fade-in"><div class="bubble-label">Partial result</div>
+      Detected ${msg.total_events||0} events before stopping.
+    </div>
+  `);
+  setActions([{label:"⏺ Try Again",fn:"startRecording()",cls:"record-btn"},{label:"🔄 New Task",fn:"resetToIdle()",cls:""}]);
+}
+
+async function stopRecording() {
+  if (frameTimer) { clearInterval(frameTimer); frameTimer = null; }
+  setRecIndicator("", "Processing...");
+  document.getElementById("scanLine").classList.remove("active");
+  wsSend({type:"stop_recording"});
+}
+
+function sendRecordingFrame() {
+  if (phase !== "recording") return;
+  const b64 = captureFrame(0.4, 320); // small frames for speed
+  if (b64) wsSend({type:"frame", frame:b64});
+}
+
+function renderFinalReport(msg) {
+  phase = "ready";
+  stopAllTimers();
+  setRecIndicator("", "Done");
+  document.getElementById("liveCounter").classList.remove("show");
+  document.getElementById("chunkFeed").classList.add("hidden");
+
+  const obs = (msg.observations||[]).map(o=>`<div class="report-obs">${o}</div>`).join("");
+  const conf = msg.confidence === "high" ? "var(--green)" : msg.confidence === "low" ? "var(--warn)" : "var(--accent2)";
+
+  setPhase(`
+    <div class="report-card fade-in">
+      <div class="report-title">Recording Report</div>
+      <div class="report-count">${msg.final_count}</div>
+      <div class="report-count-label">total events · <span style="color:${conf}">${msg.confidence||"medium"} confidence</span></div>
+      <div class="report-section">
+        <div class="report-section-title">Summary</div>
+        <div class="report-text">${msg.summary||""}</div>
+      </div>
+      ${obs?`<div class="report-section"><div class="report-section-title">Observations</div>${obs}</div>`:""}
+      ${msg.accuracy_note?`<div class="report-section"><div class="report-section-title">Accuracy note</div><div class="report-text">${msg.accuracy_note}</div></div>`:""}
+      ${msg.recommendation?`<div class="report-section"><div class="report-section-title">To improve</div><div class="report-text">${msg.recommendation}</div></div>`:""}
+      <div class="report-meta">
+        <div class="report-meta-item">Duration: <span>${msg.duration}s</span></div>
+        <div class="report-meta-item">Chunks: <span>${msg.chunks_processed}</span></div>
+        <div class="report-meta-item">Rate: <span>${msg.rate||"—"}</span></div>
+        ${(msg.strategies_used||[]).length?`<div class="report-meta-item">Strategies: <span>${msg.strategies_used.join(", ")}</span></div>`:""}
+      </div>
     </div>
   `);
   setActions([
-    { label: "▶ Start Monitoring", fn: "startMonitoring()", cls: "success" },
-    { label: "🔄 Redo Setup", fn: "resetSession()", cls: "" }
+    {label:"⏺ Record Again",fn:"startRecording()",cls:"record-btn"},
+    {label:"🔄 New Task",fn:"resetToIdle()",cls:""}
   ]);
 }
 
-// ── MONITORING UI ──────────────────────────────────────────────────────────
-async function startMonitoring() {
-  await startCamera();
-  send({ type: "start_monitoring" });
+// ── LIVE MODE ─────────────────────────────────────────────────────────────────
+function startLiveMonitor() {
+  wsSend({type:"start_monitoring"});
 }
 
-function startMonitoringUI(msg) {
-  document.getElementById("phaseUi").classList.add("hidden");
-  document.getElementById("inputRow").style.display = "flex";
-  document.getElementById("monitorControls").classList.remove("hidden");
-  document.getElementById("analysisFeed").classList.remove("hidden");
-  document.getElementById("camStats").style.display = "flex";
-  setActions([]);
-
+function startLiveUI(msg) {
+  phase = "monitoring";
+  setRecIndicator("monitoring", "● LIVE");
   document.getElementById("scanLine").classList.add("active");
-  setCamStatus("monitoring", `Monitoring: ${currentTask.substring(0,40)}...`);
-  setInputPlaceholder("Voice or type a new instruction...");
-
-  frameTimer = setInterval(captureAndSendFrame, 500);
+  setPhase("");
+  setActions([{label:"⏹ Stop",fn:"stopAll()",cls:"danger"}]);
+  setPlaceholder("Type or voice a new instruction...");
+  if (frameTimer) clearInterval(frameTimer);
+  frameTimer = setInterval(() => {
+    if (phase !== "monitoring") return;
+    const b64 = captureFrame(0.5, 480);
+    if (b64) wsSend({type:"frame", frame:b64});
+  }, 500);
 }
 
-function stopMonitoring() {
-  send({ type: "stop" });
-  stopMonitoringUI();
-}
-
-function stopMonitoringUI() {
-  if (frameTimer) { clearInterval(frameTimer); frameTimer = null; }
-  document.getElementById("scanLine").classList.remove("active");
-  document.getElementById("monitorControls").classList.add("hidden");
-  document.getElementById("analysisFeed").classList.add("hidden");
-  document.getElementById("camStats").style.display = "none";
-  document.getElementById("phaseUi").classList.remove("hidden");
-  setCamStatus("", "Camera ready");
-  phase = "idle";
-  renderIdlePhase("Session ended. Describe a new task to start again.");
-}
-
-function handleAnalysis(msg) {
-  analysisCount++;
-  if (msg.status === "alert" || msg.status === "warning") alertCount++;
-  document.getElementById("frameCount").textContent = msg.frame || frameCount;
-  document.getElementById("analysisCount").textContent = analysisCount;
-  document.getElementById("alertCount").textContent = alertCount;
-
+function handleLiveAnalysis(msg) {
   const status = msg.status || "ok";
-  setCamStatus(status === "alert" ? "alert" : "monitoring",
-    status === "alert" ? `⚠ ALERT: ${(msg.alert_reason||"").substring(0,40)}` :
-    `Monitoring: ${currentTask.substring(0,35)}...`);
-
-  const findings = (msg.findings || []).join("; ");
-  const countText = msg.count !== null && msg.count !== undefined
-    ? `<div class="card-count">Count: ${msg.count}</div>` : "";
-  const time = new Date(msg.timestamp * 1000).toLocaleTimeString();
-
-  const card = document.createElement("div");
-  card.className = `analysis-card ${status} fade-in`;
-  card.innerHTML = `
-    <div class="card-top">
-      <span class="status-badge ${status}">${status}</span>
-      <span class="card-time">${time}</span>
-    </div>
-    <div class="card-detail">${msg.details || findings || "Analyzed."}</div>
-    ${countText}
-  `;
-
-  const feed = document.getElementById("analysisFeed");
-  feed.insertBefore(card, feed.firstChild);
-  if (feed.children.length > 20) feed.removeChild(feed.lastChild);
+  setRecIndicator(status === "alert" ? "recording" : "monitoring",
+    status === "alert" ? `⚠ ALERT` : "● LIVE");
+  addBubble(`<strong>[${status.toUpperCase()}]</strong> ${msg.details||""}`, status === "alert"?"bad":status==="warning"?"warn":"ok");
 }
 
 function handleTaskUpdate(msg) {
-  currentTask = msg.new_task || currentTask;
-  if (msg.changed) {
-    const card = document.createElement("div");
-    card.className = "analysis-card ok fade-in";
-    card.innerHTML = `
-      <div class="card-top"><span class="status-badge ok">task updated</span></div>
-      <div class="card-detail">${msg.message || msg.new_task}</div>
-    `;
-    const feed = document.getElementById("analysisFeed");
-    feed.insertBefore(card, feed.firstChild);
-  }
+  if (msg.changed) currentTask = msg.new_task||currentTask;
+  addBubble(msg.message||msg.new_task, "ok");
 }
 
-// ── CAMERA ────────────────────────────────────────────────────────────────
+// ── CAMERA ────────────────────────────────────────────────────────────────────
 async function startCamera() {
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "environment", width: { ideal: 640 }, height: { ideal: 480 } },
-      audio: false
-    });
-    document.getElementById("videoEl").srcObject = stream;
-    setCamStatus("", "Camera ready");
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:640}},audio:false});
   } catch(e) {
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-      document.getElementById("videoEl").srcObject = stream;
-      setCamStatus("monitoring", "Camera active");
-    } catch(e2) {
-      showMessage("Camera access denied: " + e2.message, "bad");
-    }
+    stream = await navigator.mediaDevices.getUserMedia({video:true,audio:false});
   }
+  document.getElementById("videoEl").srcObject = stream;
 }
 
-function stopCameraStream() {
-  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+function captureFrame(quality=0.6, maxW=640) {
+  const v = document.getElementById("videoEl");
+  const c = document.getElementById("canvasEl");
+  if (!v.videoWidth) return null;
+  const scale = Math.min(1, maxW/v.videoWidth);
+  c.width = v.videoWidth*scale; c.height = v.videoHeight*scale;
+  c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", quality).split(",")[1];
 }
 
-function captureFrame(quality = 0.6, maxW = 640) {
-  const video = document.getElementById("videoEl");
-  const canvas = document.getElementById("canvasEl");
-  if (!video.videoWidth) return null;
-  const scale = Math.min(1, maxW / video.videoWidth);
-  canvas.width = video.videoWidth * scale;
-  canvas.height = video.videoHeight * scale;
-  const ctx = canvas.getContext("2d");
-  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-  const dataUrl = canvas.toDataURL("image/jpeg", quality);
-  return dataUrl.split(",")[1]; // base64 only
-}
-
-async function captureAndSendFrame() {
-  if (phase !== "monitoring") return;
-  const b64 = captureFrame(0.5, 480);
-  if (b64) { frameCount++; send({ type: "frame", frame: b64 }); }
-}
-
-// ── REFERENCE / ENV CAPTURES ──────────────────────────────────────────────
 async function captureReference() {
   if (!stream) await startCamera();
-  await new Promise(r => setTimeout(r, 800));
-  const b64 = captureFrame(0.8, 800);
-  if (b64) {
-    showCapturePreview(b64);
-    send({ type: "reference_image", image: b64 });
-    showThinking("Analyzing reference image...");
-  }
+  await new Promise(r=>setTimeout(r,600));
+  const b64 = captureFrame(0.85, 800);
+  if (b64) { showPreview(b64); wsSend({type:"reference_image",image:b64}); showThinking("Analyzing..."); }
 }
 
 async function captureEnv() {
   if (!stream) await startCamera();
-  await new Promise(r => setTimeout(r, 600));
-  const b64 = captureFrame(0.8, 800);
-  if (b64) {
-    showCapturePreview(b64);
-    send({ type: "env_check", image: b64 });
-    showThinking("Checking environment setup...");
-  }
+  await new Promise(r=>setTimeout(r,500));
+  const b64 = captureFrame(0.85, 800);
+  if (b64) { showPreview(b64); wsSend({type:"env_check",image:b64}); showThinking("Checking setup..."); }
 }
 
 function uploadReference() {
-  const input = document.createElement("input");
-  input.type = "file"; input.accept = "image/*";
-  input.onchange = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const b64 = ev.target.result.split(",")[1];
-      showCapturePreview(ev.target.result);
-      send({ type: "reference_image", image: b64 });
-      showThinking("Analyzing reference image...");
-    };
-    reader.readAsDataURL(file);
+  const inp = document.createElement("input"); inp.type="file"; inp.accept="image/*";
+  inp.onchange = e => {
+    const f = e.target.files[0]; if(!f) return;
+    const r = new FileReader();
+    r.onload = ev => { const b64=ev.target.result.split(",")[1]; showPreview(ev.target.result); wsSend({type:"reference_image",image:b64}); showThinking("Analyzing..."); };
+    r.readAsDataURL(f);
   };
-  input.click();
+  inp.click();
 }
 
-function showCapturePreview(src) {
+function showPreview(src) {
+  const isB64 = !src.startsWith("data:");
+  const el = document.getElementById("phaseUi");
+  const existing = el.querySelector(".img-preview-wrap");
+  if (existing) existing.remove();
   const wrap = document.createElement("div");
   wrap.className = "img-preview-wrap fade-in";
-  const isB64 = !src.startsWith("data:");
-  wrap.innerHTML = `<img class="img-preview" src="${isB64 ? 'data:image/jpeg;base64,' + src : src}">`;
-  const phaseUi = document.getElementById("phaseUi");
-  const existing = phaseUi.querySelector(".img-preview-wrap");
-  if (existing) existing.remove();
-  phaseUi.appendChild(wrap);
+  wrap.innerHTML = `<img class="img-preview" src="${isB64?"data:image/jpeg;base64,"+src:src}">`;
+  el.appendChild(wrap);
 }
 
-// ── VOICE ─────────────────────────────────────────────────────────────────
+// ── VOICE ─────────────────────────────────────────────────────────────────────
 function toggleVoice() {
-  if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
-    showMessage("Voice not supported in this browser", "warn"); return;
-  }
-  if (recording) {
-    recognition && recognition.stop();
-    return;
-  }
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  recognition = new SR();
-  recognition.continuous = false;
-  recognition.interimResults = false;
-  recognition.lang = "en-US";
-
-  recognition.onstart = () => {
-    recording = true;
-    document.getElementById("voiceBtn").classList.add("recording");
-  };
-  recognition.onresult = (e) => {
-    const text = e.results[0][0].transcript;
-    document.getElementById("textInput").value = text;
-  };
+  if (!("webkitSpeechRecognition" in window || "SpeechRecognition" in window)) { flash("Voice not supported","warn"); return; }
+  if (recording) { recognition&&recognition.stop(); return; }
+  const SR = window.SpeechRecognition||window.webkitSpeechRecognition;
+  recognition = new SR(); recognition.lang = "en-US";
+  recognition.onstart = () => { recording=true; document.getElementById("voiceBtn").classList.add("recording"); };
+  recognition.onresult = e => { document.getElementById("textInput").value = e.results[0][0].transcript; };
   recognition.onend = () => {
-    recording = false;
-    document.getElementById("voiceBtn").classList.remove("recording");
+    recording=false; document.getElementById("voiceBtn").classList.remove("recording");
     const text = document.getElementById("textInput").value.trim();
-    if (text) {
-      if (!ws || ws.readyState !== 1) {
-        showMessage("Not connected. Enter the wss:// URL above and tap Connect.", "bad");
-        return;
-      }
-      send({ type: phase === "monitoring" ? "voice_input" : "set_task", text });
-      document.getElementById("textInput").value = "";
-    }
+    if (text) { dispatchText(text); document.getElementById("textInput").value=""; }
   };
-  recognition.onerror = () => {
-    recording = false;
-    document.getElementById("voiceBtn").classList.remove("recording");
-  };
+  recognition.onerror = () => { recording=false; document.getElementById("voiceBtn").classList.remove("recording"); };
   recognition.start();
 }
 
-// ── TEXT SEND ─────────────────────────────────────────────────────────────
 function sendText() {
-  const input = document.getElementById("textInput");
-  const text = input.value.trim();
-  if (!text) return;
-  if (!ws || ws.readyState !== 1) {
-    showMessage("Not connected to server. Enter the wss:// tunnel URL above and tap Connect.", "bad");
-    return;
-  }
-  input.value = "";
-  if (phase === "monitoring") {
-    send({ type: "voice_input", text });
-  } else {
-    send({ type: "set_task", text });
-  }
+  const inp = document.getElementById("textInput");
+  const text = inp.value.trim(); if (!text) return;
+  if (!ws||ws.readyState!==1) { flash("Not connected — enter wss:// URL and tap Connect","bad"); return; }
+  inp.value=""; dispatchText(text);
 }
 
-function onKey(e) {
-  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendText(); }
+function dispatchText(text) {
+  if (phase === "monitoring") wsSend({type:"voice_input",text});
+  else if (phase === "recording") wsSend({type:"voice_input",text});
+  else wsSend({type:"set_task",text});
 }
 
-// ── HELPERS ───────────────────────────────────────────────────────────────
+function onKey(e) { if (e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendText();} }
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
+function stopAll() { wsSend({type:"stop"}); stopAllTimers(); setRecIndicator("","Camera ready"); document.getElementById("scanLine").classList.remove("active"); }
+function stopAllTimers() { if(frameTimer){clearInterval(frameTimer);frameTimer=null;} }
+function resetToIdle() { stopAll(); wsSend({type:"set_task",text:""}); renderIdle("Describe a new task to begin."); }
+
+function setRecIndicator(type, text) {
+  const el = document.getElementById("recIndicator");
+  const dot = document.getElementById("recDot");
+  document.getElementById("recLabel").textContent = text;
+  el.className = "rec-indicator" + (type?" "+type:"");
+  dot.className = "rec-dot" + (type==="recording"?" blink":"");
+}
+
 function showThinking(msg) {
   const el = document.createElement("div");
-  el.className = "ai-bubble thinking fade-in";
-  el.id = "thinkingBubble";
-  el.innerHTML = `<div class="bubble-label">Monitor AI</div>
-    <span style="display:flex;align-items:center;gap:8px">
-      <span style="animation:pulse 1s infinite;display:inline-block">⏳</span> ${msg}
-    </span>`;
-  const existing = document.getElementById("thinkingBubble");
-  if (existing) existing.replaceWith(el);
-  else document.getElementById("phaseUi").appendChild(el);
+  el.className="ai-bubble thinking fade-in"; el.id="thinkBubble";
+  el.innerHTML=`<div class="bubble-label">Monitor AI</div><span>⏳ ${msg}</span>`;
+  const ex=document.getElementById("thinkBubble");
+  if(ex) ex.replaceWith(el); else document.getElementById("phaseUi").appendChild(el);
 }
 
-function showMessage(msg, type = "ok") {
+function addBubble(text, type="") {
   const el = document.createElement("div");
-  el.className = `ai-bubble ${type} fade-in`;
-  el.innerHTML = `<div class="bubble-label">System</div>${msg}`;
-  document.getElementById("phaseUi").appendChild(el);
+  el.className=`ai-bubble ${type} fade-in`;
+  el.innerHTML=`<div class="bubble-label">Monitor AI</div>${text}`;
+  const ui = document.getElementById("phaseUi");
+  ui.appendChild(el);
+  if(ui.children.length>8) ui.removeChild(ui.firstChild);
 }
 
-function setPhaseContent(html) {
-  const el = document.getElementById("phaseUi");
-  el.innerHTML = html;
-  el.classList.remove("hidden");
+function flash(msg, type="") { addBubble(msg,type); }
+
+function setPhase(html) {
+  const el=document.getElementById("phaseUi");
+  el.innerHTML=html; el.classList.remove("hidden");
+  document.getElementById("chunkFeed").classList.add("hidden");
 }
 
 function setActions(actions) {
-  const row = document.getElementById("actionRow");
-  if (!actions.length) { row.classList.add("hidden"); row.innerHTML = ""; return; }
-  row.innerHTML = actions.map(a =>
-    `<button class="action-btn ${a.cls}" onclick="${a.fn}">${a.label}</button>`
-  ).join("");
+  const row=document.getElementById("actionRow");
+  if(!actions.length){row.classList.add("hidden");row.innerHTML="";return;}
+  row.innerHTML=actions.map(a=>`<button class="action-btn ${a.cls}" onclick="${a.fn}">${a.label}</button>`).join("");
   row.classList.remove("hidden");
 }
 
-function setCamStatus(type, text) {
-  const el = document.getElementById("camStatus");
-  el.textContent = text;
-  el.className = "cam-status" + (type ? " " + type : "");
+function setPlaceholder(t) { document.getElementById("textInput").placeholder=t; }
+
+function fmtConfig(c) {
+  if(!c) return "";
+  const items=[];
+  if(c.target_object) items.push(`Target: ${c.target_object}`);
+  if(c.conditions) items.push(`Conditions: ${c.conditions}`);
+  if(c.task_type) items.push(`Type: ${c.task_type}`);
+  return items.map(i=>`<li class="ok">${i}</li>`).join("");
 }
 
-function setInputPlaceholder(text) {
-  document.getElementById("textInput").placeholder = text;
-}
-
-function buildCheckItems(config) {
-  if (!config) return "";
-  const items = [];
-  if (config.target_object) items.push(`Target: ${config.target_object}`);
-  if (config.conditions) items.push(`Conditions: ${config.conditions}`);
-  if (config.alert_on) items.push(`Alert on: ${config.alert_on}`);
-  if (config.task_type) items.push(`Type: ${config.task_type}`);
-  return items.map(i => `<li class="ok">${i}</li>`).join("");
-}
-
-function setInterval_(val) {
-  send({ type: "set_interval", value: parseFloat(val) });
-}
-
-function resetSession() {
-  stopMonitoringUI();
-  if (ws) ws.close();
-}
-
-// ── INIT ──────────────────────────────────────────────────────────────────
+// ── INIT ──────────────────────────────────────────────────────────────────────
 const savedUrl = localStorage.getItem("monitor_server_url");
-if (savedUrl) document.getElementById("serverUrl").value = savedUrl;
+if (savedUrl) { document.getElementById("serverUrl").value = savedUrl; setTimeout(connect, 400); }
+document.getElementById("serverUrl").addEventListener("change", e => localStorage.setItem("monitor_server_url", e.target.value));
 
-document.getElementById("serverUrl").addEventListener("change", e => {
-  localStorage.setItem("monitor_server_url", e.target.value);
-});
-
-// Auto-connect if URL saved
-if (savedUrl) {
-  setTimeout(connect, 400);
-}
-
-// Auto-start camera immediately
 startCamera();
-
-// Render idle state
-renderIdlePhase("Camera starting… Connect to the server, then describe your task.");
+renderIdle("Camera starting… Connect to the server, then describe your task.");
 </script>
 </body>
 </html>
